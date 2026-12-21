@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GUESS MASTER</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#080d1b;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+ overflow-x:hidden;
+}
+
+.symbols{
+ position:fixed;
+ inset:0;
+ overflow:hidden;
+ pointer-events:none;
+ z-index:-1;
+}
+
+.symbols span{
+ position:absolute;
+ color:#38bdf8;
+ opacity:.15;
+ font-size:40px;
+ animation:float 12s linear infinite;
+}
+
+@keyframes float{
+ from{transform:translateY(110vh) rotate(0deg)}
+ to{transform:translateY(-120vh) rotate(360deg)}
+}
+
+h1{
+ color:#38bdf8;
+ font-size:38px;
+ text-shadow:0 0 15px #0284c7;
+}
+
+.screen{
+ display:none;
+ min-height:100vh;
+ padding:30px 15px;
+ align-items:center;
+ justify-content:center;
+}
+
+.active{display:flex}
+
+.box{
+ background:#17243b;
+ padding:30px;
+ border:1px solid #2563eb;
+ border-radius:22px;
+ width:100%;
+ max-width:430px;
+ box-shadow:0 0 30px #0c4a6e55;
+}
+
+button{
+ background:#0284c7;
+ color:white;
+ border:0;
+ padding:13px 22px;
+ border-radius:10px;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+ margin:6px;
+}
+
+button:hover{background:#0369a1}
+
+input{
+ padding:14px;
+ width:100%;
+ max-width:220px;
+ border-radius:10px;
+ border:2px solid #38bdf8;
+ background:#0f172a;
+ color:white;
+ font-size:20px;
+ text-align:center;
+ margin:15px;
+}
+
+.stats{
+ display:flex;
+ justify-content:space-around;
+ gap:10px;
+ margin:20px 0;
+ flex-wrap:wrap;
+}
+
+.stat{
+ background:#263752;
+ padding:12px;
+ border-radius:10px;
+}
+
+#message{
+ min-height:28px;
+ color:#38bdf8;
+}
+
+.hintbox{
+ background:#263752;
+ padding:15px;
+ border-radius:12px;
+ margin-top:20px;
+}
+
+.popup{
+ display:none;
+ position:fixed;
+ inset:0;
+ background:#000c;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ z-index:5;
+}
+
+.popupbox{
+ background:#17243b;
+ border:2px solid #38bdf8;
+ border-radius:20px;
+ padding:30px;
+ max-width:350px;
+ width:100%;
+}
+
+
+.level-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:12px;
+  margin:20px 0;
+  max-height:55vh;
+  overflow-y:auto;
+  padding:5px;
+}
+.level-btn{
+  width:100%;
+  aspect-ratio:1;
+  margin:0;
+  padding:4px;
+  border-radius:50%;
+  background:#263752;
+  border:2px solid #475569;
+  font-size:16px;
+}
+.level-btn.unlocked{background:#0284c7;border-color:#38bdf8}
+.level-btn.completed{background:#15803d;border-color:#4ade80}
+.level-btn.locked{background:#1e293b;color:#94a3b8;cursor:not-allowed}
+.achievement-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin:20px 0;
+ max-height:55vh;
+ overflow-y:auto;
+ padding:4px;
+}
+.badge-card{
+ background:#263752;
+ border:1px solid #475569;
+ border-radius:14px;
+ padding:16px 8px;
+}
+.badge-card.earned{border:2px solid #facc15;background:#3b321b}
+.badge-icon{font-size:34px;margin-bottom:8px}
+.badge-card h3{font-size:15px;margin:6px 0}
+.badge-card p{font-size:12px;color:#cbd5e1;margin:5px 0}
+.badge-status{font-size:12px;font-weight:bold;color:#facc15}
+.small{color:#94a3b8;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<div class="symbols" id="symbols"></div>
+
+<section id="home" class="screen active">
+<div class="box">
+<h1>GUESS MASTER</h1>
+<h3>THE BRAIN CHALLENGE</h3>
+<p>Think Fast. Guess Smart. Win Big.</p>
+<h2>🧠</h2>
+<button onclick="startGame()">▶ START GAME</button>
+<button onclick="showLevels()">🔢 LEVELS</button>
+<button onclick="showAchievements()">🏅 ACHIEVEMENTS</button>
+<p class="small">50+ Levels | Coins | Hints</p>
+</div>
+</section>
+
+<section id="levels" class="screen">
+ <div class="box">
+  <h1>SELECT LEVEL</h1>
+  <p>Choose any level you have unlocked.</p>
+  <div class="stats"><div class="stat">🪙 Coins<br><b id="levelCoins">0</b></div><div class="stat">🏆 Unlocked<br><b id="unlockedCount">1</b></div></div>
+  <div class="level-grid" id="levelGrid"></div>
+  <button onclick="goHome()">← BACK</button>
+ </div>
+</section>
+
+<section id="achievements" class="screen">
+ <div class="box">
+  <h1>🏅 ACHIEVEMENTS</h1>
+  <p>Complete challenges to collect badges!</p>
+  <div class="stats">
+   <div class="stat">🏆 Completed<br><b id="achievementLevels">0</b></div>
+   <div class="stat">🪙 Coins Earned<br><b id="achievementCoins">0</b></div>
+  </div>
+  <div class="achievement-grid" id="achievementGrid"></div>
+  <button onclick="goHome()">← BACK</button>
+ </div>
+</section>
+
+<section id="game" class="screen">
+<div class="box">
+
+<h1>GUESS MASTER</h1>
+
+<div class="stats">
+<div class="stat">🏆 Level<br><b id="level">1</b></div>
+<div class="stat">🪙 Coins<br><b id="coins">0</b></div>
+<div class="stat">❤️ Lives<br><b id="lives">3</b></div>
+</div>
+
+<h2 id="difficulty">VERY EASY</h2>
+
+<p id="range">Guess between 1 and 10</p>
+
+<input
+ id="guess"
+ type="number"
+ min="1"
+ placeholder="Enter number"
+ onkeydown="if(event.key==='Enter')checkGuess()"
+>
+
+<br>
+
+<button onclick="checkGuess()">GUESS</button>
+
+<p id="message">Good luck!</p>
+
+<div class="hintbox">
+<h3>💡 Need a Hint?</h3>
+<p>Price: <b id="hintPrice">1000</b> coins</p>
+<button onclick="buyHint()">BUY HINT</button>
+<p id="hintMessage">Use coins to reveal a smaller range.</p>
+</div>
+
+<button onclick="goToLevels()">🔢 LEVELS</button>
+<button onclick="goHome()">HOME</button>
+
+</div>
+</section>
+
+<div class="popup" id="winPopup">
+<div class="popupbox">
+<h1>🎉</h1>
+<h2>CONGRATULATIONS!</h2>
+<p id="winText">LEVEL COMPLETED!</p>
+<p id="rewardText">🪙 +10 COINS</p>
+<button onclick="nextLevel()">NEXT LEVEL ➜</button>
+</div>
+</div>
+
+<script>
+
+let level=1;
+let coins=0;
+let lives=3;
+let max=10;
+let secret=0;
+let hintPrice=1000;
+let finished=false;
+let highestUnlocked=1;
+let completedLevels=[];
+let earnedReward=0;
+let totalCoinsEarned=0;
+
+const $=id=>document.getElementById(id);
+
+function saveProgress(){
+ localStorage.setItem("guessMasterSave",JSON.stringify({
+  coins, highestUnlocked, completedLevels, totalCoinsEarned
+ }));
+}
+function loadProgress(){
+ try{
+  const saved=JSON.parse(localStorage.getItem("guessMasterSave")||"null");
+  if(saved){
+   coins=Number(saved.coins)||0;
+   highestUnlocked=Math.max(1,Number(saved.highestUnlocked)||1);
+   completedLevels=Array.isArray(saved.completedLevels)?saved.completedLevels:[];
+   totalCoinsEarned=Number(saved.totalCoinsEarned)||coins;
+  }
+ }catch(e){}
+}
+function showScreen(id){
+ document.querySelectorAll(".screen").forEach(screen=>screen.classList.remove("active"));
+ $(id).classList.add("active");
+}
+function showLevels(){
+ renderLevels();
+ showScreen("levels");
+}
+function renderLevels(){
+ $("levelCoins").textContent=coins;
+ $("unlockedCount").textContent=highestUnlocked;
+ const grid=$("levelGrid");
+ grid.innerHTML="";
+ for(let n=1;n<=Math.max(50,highestUnlocked+10);n++){
+  const done=completedLevels.includes(n);
+  const open=n<=highestUnlocked;
+  const b=document.createElement("button");
+  b.className="level-btn "+(done?"completed":open?"unlocked":"locked");
+  b.textContent=done?"✓ "+n:open?String(n):"🔒";
+  b.disabled=!open;
+  if(open)b.onclick=()=>startLevel(n);
+  grid.appendChild(b);
+ }
+}
+const achievementList=[
+ {id:"beginner",icon:"🥉",name:"Beginner",description:"Complete 5 levels",goal:5,type:"levels"},
+ {id:"pro",icon:"🥈",name:"Pro Player",description:"Complete 20 levels",goal:20,type:"levels"},
+ {id:"master",icon:"🥇",name:"Master",description:"Complete 50 levels",goal:50,type:"levels"},
+ {id:"collector",icon:"💰",name:"Coin Collector",description:"Earn 500 coins in total",goal:500,type:"coins"},
+ {id:"brain",icon:"🧠",name:"Brain Master",description:"Complete 100 levels",goal:100,type:"levels"}
+];
+
+function isAchievementEarned(item){
+ return item.type==="levels" ? completedLevels.length>=item.goal : totalCoinsEarned>=item.goal;
+}
+function showAchievements(){
+ renderAchievements();
+ showScreen("achievements");
+}
+function renderAchievements(){
+ $("achievementLevels").textContent=completedLevels.length;
+ $("achievementCoins").textContent=totalCoinsEarned;
+ const grid=$("achievementGrid");
+ grid.innerHTML="";
+ achievementList.forEach(item=>{
+  const earned=isAchievementEarned(item);
+  const card=document.createElement("div");
+  card.className="badge-card"+(earned?" earned":"");
+  card.innerHTML=`<div class="badge-icon">${item.icon}</div><h3>${item.name}</h3><p>${item.description}</p><div class="badge-status">${earned?"✓ UNLOCKED":"🔒 LOCKED"}</div>`;
+  grid.appendChild(card);
+ });
+}
+
+function createBackground(){
+ const area=$("symbols");
+ const symbols=["+","−","×","÷","=","√","%"];
+
+ for(let i=0;i<25;i++){
+  let s=document.createElement("span");
+  s.textContent=symbols[i%symbols.length];
+  s.style.left=Math.random()*100+"%";
+  s.style.animationDuration=(8+Math.random()*12)+"s";
+  s.style.animationDelay=(-Math.random()*15)+"s";
+  area.appendChild(s);
+ }
+}
+
+function getMax(){
+ if(level<=5)return 10;
+ if(level<=10)return 30;
+ if(level<=15)return 50;
+ if(level<=20)return 100;
+ if(level<=30)return 500;
+ if(level<=40)return 1000;
+ if(level<=50)return 2000;
+
+ return 2000+(level-50)*500;
+}
+
+function startGame(){
+ startLevel(highestUnlocked);
+}
+function startLevel(chosenLevel){
+ level=chosenLevel;
+ $("winPopup").style.display="none";
+ showScreen("game");
+ loadLevel();
+}
+
+function loadLevel(){
+
+ max=getMax();
+ secret=Math.floor(Math.random()*max)+1;
+ lives=3;
+ finished=false;
+ hintPrice=1000+Math.floor((level-1)/10)*500;
+
+ $("level").textContent=level;
+ $("coins").textContent=coins;
+ $("lives").textContent=lives;
+ $("range").textContent="Guess between 1 and "+max;
+ $("hintPrice").textContent=hintPrice;
+ $("guess").value="";
+ $("message").textContent="Let's play!";
+ $("hintMessage").textContent="Use coins to reveal a smaller range.";
+
+ let difficulty="VERY EASY";
+
+ if(level>5)difficulty="EASY";
+ if(level>10)difficulty="MEDIUM";
+ if(level>20)difficulty="HARD";
+ if(level>30)difficulty="VERY HARD";
+ if(level>40)difficulty="EXTREME";
+ if(level>50)difficulty="MASTER";
+
+ $("difficulty").textContent=difficulty;
+}
+
+function checkGuess(){
+
+ if(finished)return;
+
+ let value=$("guess").value.trim();
+
+ if(value===""){
+  $("message").textContent="Enter a number first!";
+  return;
+ }
+
+ let guess=Number(value);
+
+ if(!Number.isInteger(guess)||guess<1||guess>max){
+  $("message").textContent="Enter a valid number!";
+  return;
+ }
+
+ if(guess===secret){
+  finished=true;
+  earnedReward=0;
+  if(!completedLevels.includes(level)){
+   completedLevels.push(level);
+   earnedReward=10;
+   if(level%10===0)earnedReward+=10;
+   coins+=earnedReward;
+   totalCoinsEarned+=earnedReward;
+  }
+  highestUnlocked=Math.max(highestUnlocked,level+1);
+  saveProgress();
+  $("coins").textContent=coins;
+  $("winText").textContent="You completed Level "+level+"!";
+  $("rewardText").textContent=earnedReward>0?"🪙 +"+earnedReward+" COINS":"⭐ Level completed again — no extra coins";
+  $("winPopup").style.display="flex";
+  return;
+ }
+
+ lives--;
+ $("lives").textContent=lives;
+
+ if(lives===0){
+  $("message").textContent="No lives left! Try again.";
+  finished=true;
+
+  setTimeout(()=>{
+   finished=false;
+   loadLevel();
+  },1800);
+
+  return;
+ }
+
+ if(guess<secret){
+  $("message").textContent="⬆ TOO LOW! Try higher!";
+ }else{
+  $("message").textContent="⬇ TOO HIGH! Try lower!";
+ }
+
+ $("guess").value="";
+ $("guess").focus();
+}
+
+function buyHint(){
+
+ if(finished)return;
+
+ if(coins<hintPrice){
+  $("hintMessage").textContent=
+  "Not enough coins! Complete more levels.";
+  return;
+ }
+
+ coins-=hintPrice;
+ $("coins").textContent=coins;
+ saveProgress();
+
+ let width=Math.max(1,Math.floor(max*0.1));
+ let low=Math.max(1,secret-width);
+ let high=Math.min(max,secret+width);
+
+ $("hintMessage").textContent=
+ "💡 Your number is between "+low+" and "+high+"!";
+
+}
+
+function nextLevel(){
+ $("winPopup").style.display="none";
+ level=Math.min(level+1,highestUnlocked);
+ showScreen("game");
+ loadLevel();
+}
+
+function goHome(){
+ $("winPopup").style.display="none";
+ showScreen("home");
+}
+
+function goToLevels(){
+ $("winPopup").style.display="none";
+ showLevels();
+}
+
+loadProgress();
+createBackground();
+
+</script>
+</body>
+</html>
